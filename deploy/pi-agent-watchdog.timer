@@ -1,0 +1,19 @@
+# pi-agent-watchdog.timer -- boot-time + periodic supervision.
+#
+# OnBootSec=90s:   first check after the network and the agent have settled.
+# OnUnitActiveSec=10min:  recurring checks while the timer is active.
+#
+# Inspect:  systemctl list-timers pi-agent-watchdog.timer
+# Disable:  sudo systemctl disable --now pi-agent-watchdog.timer
+
+[Unit]
+Description=Run the pi-agent watchdog at boot and every 10 minutes
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=10min
+# Run this exact unit; do not leave it to name matching.
+Unit=pi-agent-watchdog.service
+
+[Install]
+WantedBy=timers.target

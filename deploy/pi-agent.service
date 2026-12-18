@@ -1,0 +1,72 @@
+# pi-agent.service -- the Telegram AI agent harness.
+#
+# Install (setup_pi.sh does this for you):
+#   sudo install -m 0644 deploy/pi-agent.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now pi-agent.service
+#
+# Things you may need to edit:
+#   User= / Group=         the unprivileged account that owns /mnt/pendrive
+#   EnvironmentFile=       secrets live in /opt/pi-agent/.env (chmod 600)
+#   Environment=PI_AGENT_HOME=  change only if the pendrive mounts elsewhere
+#   MemoryHigh= / MemoryMax=    raise only if the board has more than 512 MB
+#   ReadWritePaths=        must contain every path the app writes outside /tmp
+#
+# After editing:  sudo systemctl daemon-reload && sudo systemctl restart pi-agent
+
+[Unit]
+Description=pi-agent Telegram AI agent (Pi Zero 2 W)
+After=network-online.target
+Wants=network-online.target
+# Crash-loop guard: after 5 starts in 60 s systemd gives up and the watchdog
+# takes over (it can reset-failed and roll back the git checkout).  Do not set
+# these to 0 -- a broken deploy would then restart forever.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+
+# CHANGE ME if the data is owned by another account (setup_pi.sh sets this).
+User=jarvis
+Group=jarvis
+
+WorkingDirectory=/opt/pi-agent
+# The .env file supplies TELEGRAM_BOT_TOKEN, NVIDIA_API_KEY, etc.  Values here
+# win over .env because config.py never overrides real environment variables.
+EnvironmentFile=/opt/pi-agent/.env
+Environment=PI_AGENT_HOME=/mnt/pendrive
+Environment=PYTHONUNBUFFERED=1
+# Two malloc arenas instead of one per core: keeps glibc RSS lower on the Pi.
+Environment=MALLOC_ARENA_MAX=2
+
+ExecStart=/opt/pi-agent/venv/bin/python /opt/pi-agent/main.py
+
+# Always come back after a crash or OOM kill; the watchdog adds rollback on top.
+Restart=always
+RestartSec=10
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pi-agent
+
+# ---------------------------------------------------------------------------
+# Hardening.  This set is deliberately compatible with writing to the pendrive:
+# ProtectSystem=full makes /usr, /boot and /efi read-only but leaves /opt and
+# the mount writable, and ReadWritePaths grants explicit write access to
+# PI_AGENT_HOME.  ProtectHome hides /home and /root, which the agent never uses.
+# ---------------------------------------------------------------------------
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+ReadWritePaths=/mnt/pendrive
+
+# 512 MB board: throttle early, hard-cap before the kernel OOM-killer panics.
+MemoryHigh=220M
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

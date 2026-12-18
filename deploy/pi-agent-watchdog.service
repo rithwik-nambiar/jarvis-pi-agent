@@ -1,0 +1,27 @@
+# pi-agent-watchdog.service -- one-shot health check + git auto-rollback.
+#
+# Normally started by pi-agent-watchdog.timer, not by hand.  It is intentionally
+# NOT User=: it must be root to run "systemctl restart pi-agent" and
+# "git reset --hard" in /opt/pi-agent.  watchdog.py is stdlib-only, so the
+# system python is used and a broken venv cannot break the watchdog.
+#
+# Manual run:
+#   sudo systemctl start pi-agent-watchdog.service
+#   sudo journalctl -u pi-agent-watchdog -n 50 --no-pager
+
+[Unit]
+Description=pi-agent watchdog (crash recovery + git rollback)
+After=network-online.target pi-agent.service
+Wants=network-online.target pi-agent.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/pi-agent/.env
+Environment=PI_AGENT_HOME=/mnt/pendrive
+Environment=REPO_DIR=/opt/pi-agent
+ExecStart=/usr/bin/python3 /opt/pi-agent/deploy/watchdog.py
+# A hung git or systemctl call must not leave this unit half-running.
+TimeoutStartSec=5min
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pi-agent-watchdog
