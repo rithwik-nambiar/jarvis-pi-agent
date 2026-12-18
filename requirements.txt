@@ -1,0 +1,23 @@
+# Pi Agent -- runtime dependencies.
+# Deliberately tiny. No frameworks, no SDKs, no ML runtimes.
+# Install inside the venv:  venv/bin/pip install -r requirements.txt
+
+# HTTP for Telegram + NVIDIA NIM + search + MCP (the whole network stack)
+httpx>=0.27,<0.29
+
+# .env loading
+python-dotenv>=1.0,<2
+
+# PDF text extraction for the file index (pure-python + no system deps)
+pypdf>=5.0,<7
+
+# DOCX text extraction
+python-docx>=1.1,<2
+
+# Readability-style main-content extraction for research pages.
+# Pulls lxml (a manylinux aarch64 wheel exists). If it fails to install on your
+# image, remove this line -- research_tool falls back to a regex HTML stripper.
+trafilatura>=1.12,<3
+
+# OPTIONAL: PDF versions of research reports. Uncomment to enable.
+# fpdf2>=2.7,<3

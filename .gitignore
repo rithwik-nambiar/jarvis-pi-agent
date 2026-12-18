@@ -1,0 +1,28 @@
+# Secrets — never commit
+.env
+client_secret.json
+*.pem
+token.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+
+# Local/dev storage if PI_AGENT_HOME points into the repo
+pi-agent-data/
+_data/
+*.db
+*.db-wal
+*.db-shm
+logs/
+state/
+plugins_staging/
+plugins_backup/
+
+# OS noise
+.DS_Store
+Thumbs.db
