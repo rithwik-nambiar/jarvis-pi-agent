@@ -540,6 +540,12 @@ class AgentApp:
                     await self._run_vault_find(msg.chat_id, p_action[5:])
                 elif p_action == "send_priv" and p_path is not None and p_path.is_file():
                     await self.tg.send_document(msg.chat_id, p_path, caption=p_path.name)
+                elif p_action == "reset":
+                    n = await self.db.clear_history(msg.chat_id)
+                    await self.tg.send_message(
+                        msg.chat_id,
+                        f"🧹 Cleared {n} messages from this conversation. Memory and files are untouched.",
+                    )
                 elif p_path is not None:
                     await self._show_file_browser(msg.chat_id, p_path, edit_msg_id=None)
             else:
@@ -1003,8 +1009,12 @@ class AgentApp:
             await self.tg.send_message(chat_id, "🧠 Noted.")
             return
         if cmd == "/reset":
-            n = await self.db.clear_history(chat_id)
-            await self.tg.send_message(chat_id, f"🧹 Cleared {n} messages from this conversation. Memory and files are untouched.")
+            import time
+            self._awaiting_priv_pw[chat_id] = ("reset", None, time.time())
+            await self.tg.send_message(
+                chat_id,
+                "🔒 Enter your password to reset conversation history (your message will be auto-deleted).",
+            )
             return
         if cmd == "/digest":
             assert self.orchestrator and self.worker
